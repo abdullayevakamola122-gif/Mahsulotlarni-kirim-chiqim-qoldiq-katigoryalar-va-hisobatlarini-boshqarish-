@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ombor Boshqaruv Tizimi - Mahsulotlarni kirim, chiqim, qoldiq va hisobotlarini boshqarish">
+    <title>Ombor Boshqaruv Tizimi</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- ===== MOBILE MENU TOGGLE ===== -->
+    <button class="menu-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- ===== SIDEBAR ===== -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <div>
+                <i class="fas fa-warehouse"></i> OmborTizim
+            </div>
+            <span>Boshqaruv paneli</span>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item active" data-section="dashboard">
+                <i class="fas fa-chart-pie"></i>
+                <span>Dashboard</span>
+            </li>
+            <li class="nav-item" data-section="products">
+                <i class="fas fa-box"></i>
+                <span>Mahsulotlar</span>
+            </li>
+            <li class="nav-item" data-section="categories">
+                <i class="fas fa-layer-group"></i>
+                <span>Kategoriyalar</span>
+            </li>
+            <li class="nav-item" data-section="income">
+                <i class="fas fa-arrow-down"></i>
+                <span>Kirim</span>
+            </li>
+            <li class="nav-item" data-section="expense">
+                <i class="fas fa-arrow-up"></i>
+                <span>Chiqim</span>
+            </li>
+            <li class="nav-item" data-section="stock">
+                <i class="fas fa-cubes"></i>
+                <span>Qoldiq</span>
+            </li>
+            <li class="nav-item" data-section="reports">
+                <i class="fas fa-chart-bar"></i>
+                <span>Hisobotlar</span>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <div class="sidebar-footer-text">
+                <i class="fas fa-code"></i> Loyiha ishi &copy; 2026
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+
+        <!-- ========== DASHBOARD ========== -->
+        <section id="section-dashboard" class="content-section active">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Dashboard</h1>
+                    <p class="page-subtitle">Ombor holati va umumiy ko'rsatkichlar</p>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card blue">
+                    <div class="stat-icon"><i class="fas fa-box"></i></div>
+                    <div class="stat-value" id="stat-products">0</div>
+                    <div class="stat-label">Jami mahsulotlar</div>
+                </div>
+                <div class="stat-card green">
+                    <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="stat-value" id="stat-income-today">0 so'm</div>
+                    <div class="stat-label">Bugungi kirim</div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+                    <div class="stat-value" id="stat-expense-today">0 so'm</div>
+                    <div class="stat-label">Bugungi chiqim</div>
+                </div>
+                <div class="stat-card yellow">
+                    <div class="stat-icon"><i class="fas fa-coins"></i></div>
+                    <div class="stat-value" id="stat-stock-value">0 so'm</div>
+                    <div class="stat-label">Ombor qiymati</div>
+                </div>
+            </div>
+
+            <!-- Low stock alerts -->
+            <div id="low-stock-alerts"></div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-chart-line"></i> Oxirgi 7 kunlik kirim/chiqim</div>
+                    <div style="height: 300px;">
+                        <canvas id="dashboard-line-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-chart-pie"></i> Kategoriyalar bo'yicha</div>
+                    <div style="height: 300px;">
+                        <canvas id="dashboard-pie-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="chart-container" style="margin-top: 20px;">
+                <div class="chart-title"><i class="fas fa-history"></i> So'nggi faoliyat</div>
+                <div id="recent-activity"></div>
+            </div>
+        </section>
+
+        <!-- ========== PRODUCTS ========== -->
+        <section id="section-products" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Mahsulotlar</h1>
+                    <p class="page-subtitle">Barcha mahsulotlarni boshqarish</p>
+                </div>
+                <button class="btn btn-primary" onclick="openProductModal()">
+                    <i class="fas fa-plus"></i> Yangi mahsulot
+                </button>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="product-search" class="form-input" placeholder="Mahsulot qidirish...">
+                </div>
+                <select id="product-filter-cat" class="filter-select form-select">
+                    <option value="">Barcha kategoriyalar</option>
+                </select>
+            </div>
+
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nomi</th>
+                            <th>Kategoriya</th>
+                            <th>Birlik</th>
+                            <th>Narx</th>
+                            <th>Qoldiq</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== CATEGORIES ========== -->
+        <section id="section-categories" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Kategoriyalar</h1>
+                    <p class="page-subtitle">Mahsulot turlarini boshqarish</p>
+                </div>
+                <button class="btn btn-primary" onclick="openCategoryModal()">
+                    <i class="fas fa-plus"></i> Yangi kategoriya
+                </button>
+            </div>
+
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nomi</th>
+                            <th>Tavsif</th>
+                            <th>Mahsulotlar</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="categories-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== INCOME (KIRIM) ========== -->
+        <section id="section-income" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Kirim</h1>
+                    <p class="page-subtitle">Omborga kirim operatsiyalari</p>
+                </div>
+                <button class="btn btn-success" onclick="openIncomeModal()">
+                    <i class="fas fa-plus"></i> Yangi kirim
+                </button>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="income-search" class="form-input" placeholder="Qidirish...">
+                </div>
+            </div>
+
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Mahsulot</th>
+                            <th>Miqdor</th>
+                            <th>Narx</th>
+                            <th>Jami</th>
+                            <th>Ta'minotchi</th>
+                            <th>Sana</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="incomes-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== EXPENSE (CHIQIM) ========== -->
+        <section id="section-expense" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Chiqim</h1>
+                    <p class="page-subtitle">Ombordan chiqim operatsiyalari</p>
+                </div>
+                <button class="btn btn-danger" onclick="openExpenseModal()">
+                    <i class="fas fa-plus"></i> Yangi chiqim
+                </button>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="expense-search" class="form-input" placeholder="Qidirish...">
+                </div>
+            </div>
+
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Mahsulot</th>
+                            <th>Miqdor</th>
+                            <th>Narx</th>
+                            <th>Jami</th>
+                            <th>Mijoz</th>
+                            <th>Sana</th>
+                            <th>Amallar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenses-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== STOCK (QOLDIQ) ========== -->
+        <section id="section-stock" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Qoldiq</h1>
+                    <p class="page-subtitle">Joriy ombor holati</p>
+                </div>
+                <button class="btn btn-primary" onclick="exportStockCSV()">
+                    <i class="fas fa-download"></i> CSV yuklab olish
+                </button>
+            </div>
+
+            <div class="toolbar">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="stock-search" class="form-input" placeholder="Mahsulot qidirish...">
+                </div>
+            </div>
+
+            <div class="data-table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Mahsulot</th>
+                            <th>Kategoriya</th>
+                            <th>Birlik</th>
+                            <th>Qoldiq</th>
+                            <th>Holat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ========== REPORTS (HISOBOTLAR) ========== -->
+        <section id="section-reports" class="content-section">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Hisobotlar</h1>
+                    <p class="page-subtitle">Tahlil va statistika</p>
+                </div>
+            </div>
+
+            <!-- Report Filters -->
+            <div class="report-filters">
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label">Boshlanish sanasi</label>
+                    <input type="date" id="report-date-from" class="form-input">
+                </div>
+                <div class="form-group" style="margin-bottom:0">
+                    <label class="form-label">Tugash sanasi</label>
+                    <input type="date" id="report-date-to" class="form-input">
+                </div>
+                <button class="btn btn-primary" onclick="filterReports()" style="align-self:flex-end">
+                    <i class="fas fa-filter"></i> Filtrlash
+                </button>
+            </div>
+
+            <!-- Report Summary -->
+            <div class="stats-grid">
+                <div class="stat-card green">
+                    <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+                    <div class="stat-value" id="report-total-income">0 so'm</div>
+                    <div class="stat-label">Jami kirim summasi</div>
+                </div>
+                <div class="stat-card red">
+                    <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+                    <div class="stat-value" id="report-total-expense">0 so'm</div>
+                    <div class="stat-label">Jami chiqim summasi</div>
+                </div>
+                <div class="stat-card blue">
+                    <div class="stat-icon"><i class="fas fa-boxes-stacked"></i></div>
+                    <div class="stat-value" id="report-total-income-qty">0 ta</div>
+                    <div class="stat-label">Kirim miqdori</div>
+                </div>
+                <div class="stat-card yellow">
+                    <div class="stat-icon"><i class="fas fa-dolly"></i></div>
+                    <div class="stat-value" id="report-total-expense-qty">0 ta</div>
+                    <div class="stat-label">Chiqim miqdori</div>
+                </div>
+            </div>
+
+            <!-- Balance -->
+            <div class="chart-container" style="margin-bottom: 20px; text-align: center;">
+                <div class="chart-title"><i class="fas fa-balance-scale"></i> Foyda / Zarar</div>
+                <div style="font-size: 2.5rem; font-weight: 800; margin: 16px 0;" id="report-balance">0 so'm</div>
+            </div>
+
+            <!-- Report Charts -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-chart-bar"></i> Oylik kirim/chiqim</div>
+                    <div style="height: 320px;">
+                        <canvas id="report-bar-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title"><i class="fas fa-chart-pie"></i> Kategoriya bo'yicha chiqim</div>
+                    <div style="height: 320px;">
+                        <canvas id="report-pie-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===== MODALS ===== -->
+
+    <!-- Product Modal -->
+    <div id="modal-product" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Yangi mahsulot</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-product" onsubmit="event.preventDefault(); saveProduct();">
+                <div class="form-group">
+                    <label class="form-label">Mahsulot nomi *</label>
+                    <input type="text" id="prod-name" class="form-input" placeholder="Masalan: Guruch" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Kategoriya *</label>
+                        <select id="prod-category" class="form-select" required>
+                            <option value="">Tanlang</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Birlik *</label>
+                        <input type="text" id="prod-unit" class="form-input" placeholder="kg, dona, litr..." required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Narxi (so'm) *</label>
+                        <input type="number" id="prod-price" class="form-input" placeholder="0" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Minimal qoldiq</label>
+                        <input type="number" id="prod-min-stock" class="form-input" placeholder="0" min="0">
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
+                    <button type="button" class="btn" style="background: rgba(255,255,255,0.1)" onclick="closeModal('modal-product')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div id="modal-category" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Yangi kategoriya</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-category" onsubmit="event.preventDefault(); saveCategory();">
+                <div class="form-group">
+                    <label class="form-label">Kategoriya nomi *</label>
+                    <input type="text" id="cat-name" class="form-input" placeholder="Masalan: Oziq-ovqat" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tavsif</label>
+                    <textarea id="cat-desc" class="form-input form-textarea" placeholder="Qisqacha tavsif..."></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
+                    <button type="button" class="btn" style="background: rgba(255,255,255,0.1)" onclick="closeModal('modal-category')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Saqlash</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Income Modal -->
+    <div id="modal-income" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Yangi kirim</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-income" onsubmit="event.preventDefault(); saveIncome();">
+                <div class="form-group">
+                    <label class="form-label">Mahsulot *</label>
+                    <select id="inc-product" class="form-select" required>
+                        <option value="">Mahsulot tanlang</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Miqdor *</label>
+                        <input type="number" id="inc-quantity" class="form-input" placeholder="0" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Narx (so'm) *</label>
+                        <input type="number" id="inc-price" class="form-input" placeholder="0" min="0" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Ta'minotchi</label>
+                        <input type="text" id="inc-supplier" class="form-input" placeholder="Ta'minotchi nomi">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sana *</label>
+                        <input type="date" id="inc-date" class="form-input" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Izoh</label>
+                    <textarea id="inc-note" class="form-input form-textarea" placeholder="Qo'shimcha ma'lumot..."></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
+                    <button type="button" class="btn" style="background: rgba(255,255,255,0.1)" onclick="closeModal('modal-income')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-arrow-down"></i> Kirim qo'shish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Expense Modal -->
+    <div id="modal-expense" class="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Yangi chiqim</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-expense" onsubmit="event.preventDefault(); saveExpense();">
+                <div class="form-group">
+                    <label class="form-label">Mahsulot *</label>
+                    <select id="exp-product" class="form-select" required>
+                        <option value="">Mahsulot tanlang</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Miqdor *</label>
+                        <input type="number" id="exp-quantity" class="form-input" placeholder="0" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Narx (so'm) *</label>
+                        <input type="number" id="exp-price" class="form-input" placeholder="0" min="0" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Mijoz</label>
+                        <input type="text" id="exp-customer" class="form-input" placeholder="Mijoz nomi">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Sana *</label>
+                        <input type="date" id="exp-date" class="form-input" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Izoh</label>
+                    <textarea id="exp-note" class="form-input form-textarea" placeholder="Qo'shimcha ma'lumot..."></textarea>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px;">
+                    <button type="button" class="btn" style="background: rgba(255,255,255,0.1)" onclick="closeModal('modal-expense')">Bekor qilish</button>
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-arrow-up"></i> Chiqim qo'shish</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
